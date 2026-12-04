@@ -37,23 +37,29 @@ jobs:
         shell: msys2 {0}
         env:
           GCC_PATH: /mingw64/bin/gcc.exe
-          OUTPUT_EXE: ${{ github.workspace }}/随身键鼠.exe
+          # Build with an ASCII name first: MinGW ld.exe cannot open an output
+          # file whose path contains non-ASCII characters on the runner.
+          OUTPUT_EXE: ${{ github.workspace }}/SuiShenJianShu.exe
         run: |
           set -e
           bash build_mingw.sh
-          ls -la 随身键鼠.exe
+          ls -la SuiShenJianShu.exe
+
+      - name: Rename to 随身键鼠.exe
+        shell: pwsh
+        run: |
+          Move-Item -Path "SuiShenJianShu.exe" -Destination "随身键鼠.exe" -Force
+          Get-ChildItem -Filter "*.exe" | Select-Object Name, Length
 
       - name: Verify binary (UTF-16 title string present)
-        shell: msys2 {0}
+        shell: pwsh
         run: |
-          python3 - <<'PY'
-          import sys
-          data = open('随身键鼠.exe','rb').read()
-          assert '随身键鼠 · 扫码连接'.encode('utf-16-le') in data, 'WSZ_TITLE missing'
-          assert '随身键鼠服务运行中'.encode('utf-16-le') in data, 'WSZ_TIP missing'
-          assert '手机遥控 - 扫码连接'.encode('utf-16-le') not in data, 'old title still present'
-          print('title check OK, exe bytes =', len(data))
-          PY
+          $data = [System.IO.File]::ReadAllBytes("随身键鼠.exe")
+          $text = [System.Text.Encoding]::Unicode.GetString($data)
+          if ($text -notmatch "随身键鼠 · 扫码连接") { throw "WSZ_TITLE missing" }
+          if ($text -notmatch "随身键鼠服务运行中") { throw "WSZ_TIP missing" }
+          if ($text -match "手机遥控 - 扫码连接") { throw "old title still present" }
+          Write-Host "title check OK, exe bytes = $($data.Length)"
 
       - name: Upload artifact (every push)
         uses: actions/upload-artifact@v4
@@ -64,12 +70,12 @@ jobs:
 
       - name: Create GitHub Release (tag pushes only)
         if: startsWith(github.ref, 'refs/tags/v')
-        shell: msys2 {0}
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" \
-            --title "随身键鼠 $TAG" \
-            --notes "下载下方 **随身键鼠.exe**，双击运行即可。" \
+          gh release create "$env:TAG" `
+            --title "随身键鼠 $env:TAG" `
+            --notes "下载下方 **随身键鼠.exe**，双击运行即可。" `
             随身键鼠.exe
