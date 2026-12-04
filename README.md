@@ -20,7 +20,7 @@
 
 ## 快速开始
 
-1. 从 [Releases](https://github.com/Taby-Ding/phone-key-mouse/releases/latest) 下载 `随身键鼠.exe`
+1. 从 [Releases](https://github.com/Taby-Ding/phone-key-mouse/releases/latest) 下载程序（文件名 `SuiShenJianShu.exe`，下载按钮显示为「随身键鼠.exe」，是同一个文件）
 2. 双击运行，托盘出现图标，二维码窗口自动弹出
 3. 手机相机扫码 → 浏览器打开遥控页 → 自动配对
 4. 配对凭证保存在 exe 同目录 `config.txt`，下次自动识别；二维码截图只要 IP 不变长期有效

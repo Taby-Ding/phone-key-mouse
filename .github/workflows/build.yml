@@ -33,28 +33,25 @@ jobs:
           which gcc windres
           gcc --version | head -1
 
-      - name: Build 随身键鼠.exe
+      - name: Build SuiShenJianShu.exe
         shell: msys2 {0}
         env:
           GCC_PATH: /mingw64/bin/gcc.exe
-          # Build with an ASCII name first: MinGW ld.exe cannot open an output
-          # file whose path contains non-ASCII characters on the runner.
+          # Build with an ASCII name: MinGW ld.exe cannot open an output file
+          # whose path contains non-ASCII characters, and GitHub's release
+          # upload API renames non-ASCII asset names to default.exe. So the
+          # artifact/upload name stays ASCII; the Chinese display name lives
+          # in the release title, asset label and README.
           OUTPUT_EXE: ${{ github.workspace }}/SuiShenJianShu.exe
         run: |
           set -e
           bash build_mingw.sh
           ls -la SuiShenJianShu.exe
 
-      - name: Rename to 随身键鼠.exe
-        shell: pwsh
-        run: |
-          Move-Item -Path "SuiShenJianShu.exe" -Destination "随身键鼠.exe" -Force
-          Get-ChildItem -Filter "*.exe" | Select-Object Name, Length
-
       - name: Verify binary (UTF-16 title string present)
         shell: pwsh
         run: |
-          $data = [System.IO.File]::ReadAllBytes("随身键鼠.exe")
+          $data = [System.IO.File]::ReadAllBytes("SuiShenJianShu.exe")
           $text = [System.Text.Encoding]::Unicode.GetString($data)
           if ($text -notmatch "随身键鼠 · 扫码连接") { throw "WSZ_TITLE missing" }
           if ($text -notmatch "随身键鼠服务运行中") { throw "WSZ_TIP missing" }
@@ -64,8 +61,8 @@ jobs:
       - name: Upload artifact (every push)
         uses: actions/upload-artifact@v4
         with:
-          name: 随身键鼠-windows-x64
-          path: 随身键鼠.exe
+          name: SuiShenJianShu-windows-x64
+          path: SuiShenJianShu.exe
           if-no-files-found: error
 
       - name: Create GitHub Release (tag pushes only)
@@ -77,5 +74,12 @@ jobs:
         run: |
           gh release create "$env:TAG" `
             --title "随身键鼠 $env:TAG" `
-            --notes "下载下方 **随身键鼠.exe**，双击运行即可。" `
-            随身键鼠.exe
+            --notes "下载下方 **随身键鼠.exe**（即 SuiShenJianShu.exe），双击运行即可。" `
+            SuiShenJianShu.exe
+          # GitHub forces non-ASCII asset names to default.exe, so set a
+          # Chinese display label on the (ASCII-named) asset instead.
+          $rid = gh release view "$env:TAG" --json id --jq '.id'
+          $aid = gh api "repos/${{ github.repository }}/releases/$rid/assets" --jq '.[0].id'
+          gh api -X PATCH "repos/${{ github.repository }}/releases/assets/$aid" `
+            -f label="随身键鼠.exe (Windows x64)" | Out-Null
+          Write-Host "release asset labelled 随身键鼠.exe"
