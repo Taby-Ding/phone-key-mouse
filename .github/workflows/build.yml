@@ -1,0 +1,75 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MinGW-w64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+
+      - name: Show toolchain
+        shell: msys2 {0}
+        run: |
+          which gcc windres
+          gcc --version | head -1
+
+      - name: Build 随身键鼠.exe
+        shell: msys2 {0}
+        env:
+          GCC_PATH: /mingw64/bin/gcc.exe
+          OUTPUT_EXE: ${{ github.workspace }}/随身键鼠.exe
+        run: |
+          set -e
+          bash build_mingw.sh
+          ls -la 随身键鼠.exe
+
+      - name: Verify binary (UTF-16 title string present)
+        shell: msys2 {0}
+        run: |
+          python3 - <<'PY'
+          import sys
+          data = open('随身键鼠.exe','rb').read()
+          assert '随身键鼠 · 扫码连接'.encode('utf-16-le') in data, 'WSZ_TITLE missing'
+          assert '随身键鼠服务运行中'.encode('utf-16-le') in data, 'WSZ_TIP missing'
+          assert '手机遥控 - 扫码连接'.encode('utf-16-le') not in data, 'old title still present'
+          print('title check OK, exe bytes =', len(data))
+          PY
+
+      - name: Upload artifact (every push)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 随身键鼠-windows-x64
+          path: 随身键鼠.exe
+          if-no-files-found: error
+
+      - name: Create GitHub Release (tag pushes only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: msys2 {0}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" \
+            --title "随身键鼠 $TAG" \
+            --notes "下载下方 **随身键鼠.exe**，双击运行即可。" \
+            随身键鼠.exe

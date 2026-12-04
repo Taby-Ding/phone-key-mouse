@@ -2,6 +2,13 @@
 
 > Windows 局域网手机键鼠遥控 · 原生 C / Win32 · 单文件 exe · 无外部运行时依赖
 
+[![Build](https://github.com/Taby-Ding/phone-key-mouse/actions/workflows/build.yml/badge.svg)](https://github.com/Taby-Ding/phone-key-mouse/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Taby-Ding/phone-key-mouse)](https://github.com/Taby-Ding/phone-key-mouse/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+![托盘二维码窗口](screenshot-tray.png)
+![手机遥控页](screenshot-phone.png)
+
 ## 这是什么
 
 在 Windows 电脑上运行一个小程序，它会启动一个局域网 HTTP 服务并在托盘显示二维码。手机扫码用浏览器打开遥控页，就能把手机变成电脑的键盘 / 鼠标 / 触控板 / 文件传输工具。
@@ -13,11 +20,12 @@
 
 ## 快速开始
 
-1. 双击 `RemoteControl.exe`，托盘出现图标，二维码窗口自动弹出
-2. 手机相机扫码 → 浏览器打开遥控页 → 自动配对
-3. 配对凭证保存在 exe 同目录 `config.txt`，下次自动识别；二维码截图只要 IP 不变长期有效
+1. 从 [Releases](https://github.com/Taby-Ding/phone-key-mouse/releases/latest) 下载 `随身键鼠.exe`
+2. 双击运行，托盘出现图标，二维码窗口自动弹出
+3. 手机相机扫码 → 浏览器打开遥控页 → 自动配对
+4. 配对凭证保存在 exe 同目录 `config.txt`，下次自动识别；二维码截图只要 IP 不变长期有效
 
-托盘菜单：显示二维码 / 打开遥控页 / 退出。
+托盘菜单：显示二维码 / 重载万能键配置 / 退出。
 
 ## 核心功能
 
@@ -54,10 +62,10 @@
 # Windows / Git Bash
 export GCC_PATH="/path/to/mingw64/bin/gcc.exe"
 bash build_mingw.sh
-# 产物：RemoteControl.exe
+# 产物：随身键鼠.exe
 ```
 
-可选：`src/app_res.c` 是从 `ui_new.html` 生成的嵌入式 HTML 字符串，改 UI 后需要重新生成（见 `genstr.py` / `fixjs.py`）。
+推送 `main` 或打 `v*` tag 时，GitHub Actions 会自动构建（见 [.github/workflows/build.yml](.github/workflows/build.yml)）。打 tag 还会自动创建 Release 并挂上 exe。
 
 ## 协议测试
 
@@ -87,6 +95,7 @@ tests/protocol_test.exe
 | `src/config.c` | 配对凭证与设备白名单 |
 | `src/tray.c` | 托盘图标与二维码窗口 |
 | `src/app_res.c` | 内嵌手机页 HTML（由 `ui_new.html` 生成） |
+| `src/strdefs.h` | 托盘界面中文字符串（UTF-16 编码数组） |
 | `ui_new.html` | 手机页源文件 |
 | `lib/qrcodegen.c` | QR 码生成（Nayuki 库） |
 
@@ -97,6 +106,6 @@ tests/protocol_test.exe
 - 屏幕投屏为低帧率 MJPEG，适合远程查看，不适合看视频
 - 浏览器安全限制下，部分手势（如三指）不可用
 
-## 作者
+## License
 
-Taby-Ding · [AI科技小黑](https://github.com/Taby-Ding)
+[MIT](LICENSE) © Taby-Ding
