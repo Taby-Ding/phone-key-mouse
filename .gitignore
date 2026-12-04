@@ -1,0 +1,52 @@
+# 编译产物
+*.o
+*.obj
+*.exe
+app_icon.res
+RemoteControl*.exe
+随身键鼠*.exe
+
+# 本地运行时数据（用户机器上生成，勿提交）
+config.txt
+*.png.bak
+pocket-remote-data/
+随身键鼠-二维码.png
+
+# 调试日志
+*.log
+
+# 一次性开发辅助脚本与 UI 中间分片
+body.js
+checkbin.py
+cmpstr.py
+fixjs.py
+genarr.py
+genstr.py
+newui.html
+seg1_style.html
+seg_a.html
+seg_head.html
+t_ip.sh
+test_ip.c
+wstest.py
+ui.html
+ui2.html
+ui_full.html
+ui_js.html
+strdefs.h
+lib/qr.zip
+lib/_qr/
+
+# 编辑器/系统
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Python 缓存
+__pycache__/
+*.pyc

@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>随身键鼠</title>
+<style>
+:root,html[data-theme="dark"]{
+  --bg:#0f1420;--panel:#151c2b;--border:#26314a;--btn:#1b2436;--btn-h:#243049;
+  --text:#e6ebf5;--muted:#8b9bb8;--accent:#3b78ff;--accent-t:#ffffff;
+  --danger:#ff6b81;--warn:#ffc46b;--ok:#4cd964;--pad:#121a2a;
+  --title:#16336b;--title-t:#ffffff;--chip:#1e2a3f;--chip-h:#2a3a55;
+  --press:#22314d;--disk:#18243a;
+}
+html[data-theme="light"]{
+  --bg:#eef1f6;--panel:#ffffff;--border:#d9e0ea;--btn:#f3f5f9;--btn-h:#e7ecf3;
+  --text:#1a2233;--muted:#69768c;--accent:#2f6bff;--accent-t:#ffffff;
+  --danger:#e23b52;--warn:#c7821a;--ok:#1fa64a;--pad:#ffffff;
+  --title:#2f6bff;--title-t:#ffffff;--chip:#e8f0fe;--chip-h:#d0e4fd;
+  --press:#dbe6ff;--disk:#eaf1ff;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{overscroll-behavior:none}
+body{font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);
+  height:100vh;height:100dvh;display:flex;flex-direction:column;}
+#titlebar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:13px 16px;font-size:18px;font-weight:700;letter-spacing:1px;
+  background:var(--title);color:var(--title-t);}
+#titlebar svg{width:24px;height:24px}
+#status{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 14px;font-size:12px;border-bottom:1px solid var(--border);
+  background:var(--panel);color:var(--muted);}
+#status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+#status.ok .dot{background:var(--ok)} #status.ok{color:var(--ok)}
+#status.bad .dot{background:var(--danger)} #status.bad{color:var(--danger)}
+#themeBtn{border:1px solid var(--border);background:var(--btn);color:var(--text);
+  border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;}
+#themeBtn:active{background:var(--btn-h)}
+.bar{display:flex;gap:2px;padding:6px 6px;background:var(--panel);
+  border-bottom:1px solid var(--border);overflow-x:auto;flex:0 0 auto;}
+.tab{flex:1;padding:7px 4px;border-radius:7px;background:transparent;color:var(--muted);
+  border:none;cursor:pointer;white-space:nowrap;
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.active{color:var(--accent);background:var(--chip);font-weight:600}
+.arrow-cluster{align-self:center;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,46px);gap:5px;margin:4px auto 6px}
+.arrow-cluster .btn{padding:0;font-size:19px;line-height:1}
+.arrow-cluster [data-vk="38"]{grid-column:2;grid-row:1}
+.arrow-cluster [data-vk="37"]{grid-column:1;grid-row:2}
+.arrow-cluster [data-vk="40"]{grid-column:2;grid-row:2}
+.arrow-cluster [data-vk="39"]{grid-column:3;grid-row:2}
+.clip-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.clip-actions .btn{min-width:0;padding:13px 6px;font-size:13px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
+.clip-actions .btn span{white-space:nowrap}
+.clip-actions .btn svg{width:16px;height:16px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px;display:none;overscroll-behavior:contain}
+.view.active{display:flex;flex-direction:column;gap:10px}
+#pad{position:relative;flex:1;min-height:230px;background:var(--pad);
+  border:1px solid var(--border);border-radius:14px;touch-action:none;overscroll-behavior:none;}
+#padhint{font-size:11px;color:var(--muted);text-align:center}
+.btnrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.btn{padding:13px 0;border-radius:9px;background:var(--btn);color:var(--text);
+  font-size:15px;border:1px solid var(--border);cursor:pointer;text-align:center;transition:background .12s;}
+.btn:active{background:var(--btn-h)}
+.btn.danger{color:var(--danger)} .btn.warn{color:var(--warn)}
+.btn.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.full{width:100%} .muted{color:var(--muted)}
+.chipgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{padding:12px 0;border-radius:9px;background:var(--chip);color:var(--text);
+  font-size:14px;border:1px solid var(--border);cursor:pointer;text-align:center;font-weight:600;}
+.chip:active{background:var(--chip-h)}
+.secttl{font-size:12px;color:var(--muted);margin:4px 0 -2px}
+.upzone{border:2px dashed var(--border);border-radius:12px;padding:22px 10px;text-align:center;
+  color:var(--muted);font-size:13px;cursor:pointer;background:var(--btn);}
+.prog{display:none;margin-top:6px}
+.pbar{height:6px;border-radius:4px;background:var(--border);overflow:hidden}
+.pfill{height:100%;width:0%;background:var(--accent);transition:width .15s}
+.ptxt{font-size:12px;color:var(--muted);margin-top:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;
+  justify-content:center;z-index:200;padding:20px;}
+.mbox{background:var(--panel);border:1px solid var(--border);border-radius:14px;
+  padding:18px;max-width:340px;width:100%;color:var(--text);}
+.mttl{font-size:16px;font-weight:700;margin-bottom:8px}
+.mrow{font-size:13px;color:var(--muted);margin:4px 0;word-break:break-all}
+.mbtns{display:flex;gap:10px;margin-top:16px}
+.mbtns .btn{flex:1;padding:11px 0;text-decoration:none;display:block;font-size:14px}
+textarea{width:100%;min-height:64px;background:var(--btn);border:1px solid var(--border);
+  border-radius:9px;color:var(--text);padding:10px;font-size:16px;user-select:text;resize:vertical;}
+input[type=text]{width:100%;background:var(--btn);border:1px solid var(--border);border-radius:9px;
+  color:var(--text);padding:10px;font-size:15px;user-select:text;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--accent);color:var(--accent-t);padding:10px 18px;border-radius:20px;
+  font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:300;}
+.toast.show{opacity:1}
+.macro{padding:12px;border-radius:9px;background:var(--btn);border:1px solid var(--border);margin-bottom:8px;}
+.mtitle{font-size:15px;font-weight:600}
+.msub{font-size:12px;color:var(--muted);margin:4px 0}
+.mbtns2{display:flex;gap:8px}
+.mbtns2 button{flex:1;padding:8px 0;border-radius:7px;border:1px solid var(--border);
+  background:var(--chip);color:var(--text);font-size:13px;cursor:pointer;}
+.mbtns2 .mrun{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.mbtns2 .mdel{color:var(--danger)}
+</style>
+</head>
+<body><div id="titlebar">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="5"/><path d="M12 6v4"/></svg>
+<span>随身键鼠</span>
+</div>
+<div id="status"><span><span class="dot"></span><span id="sttxt">连接中...</span></span><button id="themeBtn">深色</button></div>
+<div class="bar">
+<button class="tab active" data-v="pad" aria-label="触控板"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v6M3 11h18"/><path d="M8 16l2.5 1-1 2.5z"/></svg>触控板</button>
+<button class="tab" data-v="keys" aria-label="键盘"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M7 16h10"/></svg>键盘</button>
+<button class="tab" data-v="macro" aria-label="万能键"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M13 5L7 13h5l-1 6 6-8h-5z"/></svg>万能键</button>
+<button class="tab" data-v="file" aria-label="文件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>文件</button>
+<button class="tab" data-v="clip" aria-label="剪贴板"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V3h6v1"/></svg>剪贴板</button>
+<button class="tab" data-v="power" aria-label="电源"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 7a8 8 0 1011 0"/></svg>电源</button>
+</div>
+
+<div class="view active" id="v-pad">
+<div id="pad"></div>
+<div id="padhint">单指移动 · 轻点=左键 · 右侧轻点=右键 · 双指捏合缩放 · 长按拖动=拖拽</div>
+<div class="btnrow">
+<button class="btn" id="drag">拖拽</button>
+<button class="btn" id="mclick">中键</button>
+<button class="btn" id="scrollup">滚动↑</button>
+<button class="btn" id="scrolldown">滚动↓</button>
+</div>
+</div>
+
+<div class="view" id="v-keys">
+<textarea id="kbout" placeholder="输入文字后点发送，会输入到电脑当前窗口"></textarea>
+<button class="btn primary full" id="sendtext">发送文字到电脑</button>
+<div class="btnrow">
+<button class="btn" data-vk="8">⌫退格</button><button class="btn" data-vk="13">↵回车</button>
+<button class="btn" data-vk="9">Tab</button><button class="btn" data-vk="27">Esc</button>
+</div>
+<div class="btnrow">
+<button class="btn" data-vk="32">空格</button><button class="btn" data-vk="46">Delete</button>
+<button class="btn" data-vk="36">Home</button><button class="btn" data-vk="35">End</button>
+</div>
+<div class="arrow-cluster" aria-label="方向键">
+<button class="btn" data-vk="38" aria-label="上">↑</button>
+<button class="btn" data-vk="37" aria-label="左">←</button>
+<button class="btn" data-vk="40" aria-label="下">↓</button>
+<button class="btn" data-vk="39" aria-label="右">→</button>
+</div>
+<div class="btnrow">
+<button class="btn" data-vk="112">F1</button><button class="btn" data-vk="113">F2</button>
+<button class="btn" data-vk="114">F3</button><button class="btn" data-vk="115">F4</button>
+</div>
+<div class="btnrow">
+<button class="btn" data-vk="116">F5</button><button class="btn" data-vk="117">F6</button>
+<button class="btn" data-vk="118">F7</button><button class="btn" data-vk="119">F8</button>
+</div>
+<div class="btnrow">
+<button class="btn" data-vk="120">F9</button><button class="btn" data-vk="121">F10</button>
+<button class="btn" data-vk="122">F11</button><button class="btn" data-vk="123">F12</button>
+</div>
+</div>
+<div class="view" id="v-macro">
+<div class="secttl">常用组合键</div>
+<div class="chipgrid">
+<button class="chip" data-uk="LWIN">⊞ Win</button>
+<button class="chip" data-uk="CONTROL">Ctrl</button>
+<button class="chip" data-uk="SHIFT">Shift</button>
+<button class="chip" data-uk="ESCAPE">Esc</button>
+<button class="chip" data-uk="TAB">Tab</button>
+<button class="chip" data-uk="RETURN">Enter</button>
+<button class="chip" data-uk="BACKSPACE">⌫</button>
+<button class="chip" data-uk="DELETE">Del</button>
+<button class="chip" data-uk="INSERT">Ins</button>
+</div>
+<div class="secttl">媒体控制</div>
+<div class="chipgrid">
+<button class="chip" data-mk="vol_up">🔊 音量+</button>
+<button class="chip" data-mk="vol_down">🔉 音量-</button>
+<button class="chip" data-mk="mute">🔇 静音</button>
+<button class="chip" data-mk="play_pause">⏯ 播放/暂停</button>
+<button class="chip" data-mk="prev_track">⏮ 上一曲</button>
+<button class="chip" data-mk="next_track">⏭ 下一曲</button>
+</div>
+<div class="secttl">截图与系统</div>
+<div class="chipgrid">
+<button class="chip" data-combo="LWIN,PRINTSCREEN">⊞ 截图</button>
+<button class="chip" data-combo="CONTROL,SHIFT,ESCAPE">任务管理器</button>
+<button class="chip" data-combo="ALT,TAB">Alt+Tab</button>
+<button class="chip" data-combo="LWIN,D">显示桌面</button>
+<button class="chip" data-combo="ALT,F4">关闭窗口</button>
+<button class="chip" data-combo="CONTROL,ALT,DELETE">Ctrl+Alt+Del</button>
+</div>
+<div class="secttl">自定义万能键</div>
+<button class="btn primary full" id="mAdd">+ 添加新万能键</button>
+<div id="macroList"></div>
+</div>
+
+<div class="view" id="v-file">
+<div class="upzone" id="upZone">
+<div style="font-size:28px;margin-bottom:6px">📤</div>
+<div>点击选择文件发送到电脑</div>
+<div style="font-size:11px;margin-top:4px">大文件将分块传输；请保持页面打开</div>
+</div>
+<input type="file" id="upInput" style="display:none">
+<div class="prog" id="upProg"><div class="pbar"><div class="pfill" id="upBar"></div></div><div class="ptxt" id="upStat"></div></div>
+<div style="border-top:1px solid var(--border);margin:4px 0"></div>
+<button class="btn full" id="rxBtn">📥 接收电脑文件</button>
+<div class="prog" id="rxProg"><div class="pbar"><div class="pfill" id="rxBar"></div></div><div class="ptxt" id="rxStat"></div><div class="ptxt" id="rxPct" style="font-weight:700"></div></div>
+<div class="muted" style="font-size:12px;text-align:center">电脑端选择文件后，手机端确认下载；保存位置由浏览器决定</div>
+</div>
+
+<div class="view" id="v-clip">
+<textarea id="clipin" placeholder="手机输入内容，点下面按钮同步到电脑剪贴板" style="user-select:text;-webkit-user-select:text"></textarea>
+<div class="clip-actions">
+<button class="btn primary" id="clipSet" aria-label="发送到电脑"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16m-5-5 5 5-5 5"/></svg><span>发送到电脑</span></button>
+<button class="btn" id="clipGet" aria-label="获取电脑剪贴板"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5m5-5-5 5 5 5"/></svg><span>获取电脑剪贴板</span></button>
+</div>
+</div>
+
+<div class="view" id="v-power">
+<div class="btnrow" style="grid-template-columns:repeat(3,1fr)">
+<button class="btn warn" id="btnLock">🔒 锁屏</button>
+<button class="btn" id="btnSleep">🌙 睡眠</button>
+<button class="btn" id="btnRestart">🔄 重启</button>
+</div>
+<button class="btn danger full" id="btnShutdown">⏻ 关闭电脑</button>
+<div class="muted" style="font-size:12px;text-align:center">关机/重启前请保存工作</div>
+</div>
+
+<div class="modal" id="macroModal">
+<div class="mbox">
+<div class="mttl" id="mmTitle">添加万能键</div>
+<label style="font-size:12px;color:var(--muted)">名称</label>
+<input type="text" id="mTitle" placeholder="如：截图">
+<label style="font-size:12px;color:var(--muted);margin-top:8px">按键（每行一个，支持组合）</label>
+<textarea id="mSteps" placeholder="例如：&#10;CONTROL+SHIFT+S&#10;或：&#10;LWIN&#10;PRINTSCREEN"></textarea>
+<div class="muted" style="font-size:11px;margin-top:4px">支持：LWIN RWIN CONTROL LSHIFT RSHIFT ALT ENTER TAB ESCAPE BACKSPACE DELETE HOME END SPACE UP DOWN LEFT RIGHT F1-F12 A-Z 0-9</div>
+<div class="mbtns">
+<button class="btn" id="mCancel">取消</button>
+<button class="btn primary" id="mSave">保存</button>
+</div>
+</div>
+</div>
+
+<div class="modal" id="saveModal">
+<div class="mbox">
+<div class="mttl">保存文件</div>
+<div class="mrow">文件名：<span id="smName"></span></div>
+<div class="mrow">大小：<span id="smSize"></span></div>
+<div style="margin-top:14px;color:var(--muted);font-size:13px">点击保存后，支持时可选择手机保存位置；其他浏览器会打开下载管理器，请按浏览器提示选择保存目录。</div>
+<div class="mbtns">
+<button class="btn" id="smCancel">取消</button>
+<a class="btn primary" id="smSave" href="#" role="button">保存 / 下载</a>
+</div>
+</div>
+</div>
+
+<div class="modal" id="powerModal" role="dialog" aria-modal="true" aria-labelledby="powerTitle">
+<div class="mbox">
+<div class="mttl" id="powerTitle">确认电源操作</div>
+<div class="mrow" id="powerWarn">操作前请保存电脑上的工作。</div>
+<div class="mbtns">
+<button class="btn" id="powerCancel">取消</button>
+<button class="btn danger" id="powerDo">确认执行</button>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let ws, connected=false, dragMode=false;
+const pointers=new Map();
+let padMode='none', lastX=0, lastY=0, accX=0, accY=0;
+let pinchStartDist=0, pinchLastDist=0;
+let pendingPower=null, downloadOffer=null;
+let uploadFile=null, uploading=false;
+const $=s=>document.querySelector(s);
+const pad=$('#pad'), sttxt=$('#sttxt'), statusEl=$('#status');
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+
+// theme
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const lb=t==='light'?'深色':'浅色';
+  $('#themeBtn').textContent=lb;
+  try{localStorage.setItem('rc_theme',t);}catch(e){}
+}
+function toggleTheme(){setTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');}
+$('#themeBtn').onclick=toggleTheme;
+(function(){let t=null;try{t=localStorage.getItem('rc_theme');}catch(e){}
+  if(!t) t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';setTheme(t);})();
+
+// tabs
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  $('#v-'+t.dataset.v).classList.add('active');
+  if(t.dataset.v==='macro') loadMacros();
+});
+
+function setStatus(c,txt){
+  connected=c; sttxt.textContent=txt;
+  statusEl.classList.remove('ok','bad'); statusEl.classList.add(c?'ok':'bad');
+}
+function connect(){
+  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  ws=new WebSocket(url); ws.binaryType='arraybuffer';
+  ws.onopen=()=>{
+    setStatus(true,'已连接 · 就绪');
+    if(window._hb) clearInterval(window._hb);
+    window._hb=setInterval(()=>{if(connected)send('ping');},20000);
+  };
+  ws.onclose=()=>{
+    setStatus(false,'已断开，重连中');
+    if(uploading){uploading=false;uploadFile=null;$('#upStat').textContent='连接中断，发送未完成';}
+    if(rxFile.started){rxFile.fail('连接中断，接收未完成');}
+    if(downloadOffer?.writer)downloadOffer.writer.abort().catch(()=>{});
+    downloadOffer=null; pendingPower=null;
+    $('#saveModal').style.display='none';$('#powerModal').style.display='none';
+    setTimeout(connect,3000);
+  };
+  ws.onerror=()=>setStatus(false,'连接错误');
+  ws.onmessage=ev=>{
+    if(ev.data instanceof ArrayBuffer){ handleBinaryChunk(ev.data); return; }
+    let m; try{m=JSON.parse(ev.data);}catch(e){return;}
+    if(m.download_offer){
+      downloadOffer={token:m.token,name:m.name,size:m.size};
+      $('#smName').textContent=m.name;$('#smSize').textContent=fmtSize(m.size);
+      $('#smSave').href='/download/'+m.token;
+      $('#smSave').download=m.name;
+      $('#smSave').textContent='保存 / 下载';
+      $('#saveModal').style.display='flex';return;
+    }
+    if(m.file_header){
+      if(!downloadOffer||m.name!==downloadOffer.name||m.size!==downloadOffer.size){
+        rxFile.fail('接收失败：文件与确认内容不一致');return;
+      }
+      rxFile.start(m.name,m.size);return;
+    }
+    if(m.file_done){ rxFile.finish(); return; }
+    if(m.file_error){rxFile.fail('接收失败：'+m.err);return;}
+    if(m.err==='offer expired' || m.err==='open failed'){
+      if(downloadOffer?.writer)downloadOffer.writer.abort().catch(()=>{});
+      downloadOffer=null;$('#rxStat').textContent='接收失败：'+m.err;return;
+    }
+    if(m.err==='confirmation required'){
+      pendingPower=null;$('#powerModal').style.display='none';toast('操作未确认，已取消');return;
+    }
+    if(m.upload_ready){ if(uploadFile) streamUpload(uploadFile);return; }
+    if(m.upload_done){uploading=false;uploadFile=null;$('#upStat').textContent='发送完成';toast('已发送到电脑');return;}
+    if(m.upload_error){uploading=false;uploadFile=null;$('#upStat').textContent='发送失败：'+m.upload_error;toast('发送失败');return;}
+    if(m.power_pending){pendingPower={command:m.power_pending,token:m.token};
+      $('#powerTitle').textContent='确认'+(m.power_pending==='restart'?'重启':'关机');
+      $('#powerWarn').textContent='此操作将立即'+(m.power_pending==='restart'?'重启':'关闭')+'电脑，请先保存工作。';
+      $('#powerModal').style.display='flex';return;}
+    if(m.text!==undefined){ $('#clipin').value=m.text; toast('已获取剪贴板'); }
+    if(m.macros){ renderMacros(m.macros); }
+  };
+}
+function send(action,data){
+  if(!connected){toast('未连接');return;}
+  const msg={action}; if(data!==undefined) msg.data=data;
+  ws.send(JSON.stringify(msg));
+}
+
+// touchpad
+function pdist(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);}
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+pad.addEventListener('touchstart',e=>{
+  e.preventDefault(); const ts=[...e.touches];
+  if(ts.length===1){const p=ts[0];lastX=p.clientX;lastY=p.clientY;accX=0;accY=0;
+    if(padMode==='drag')pad.style.background='var(--press)';
+  }else if(ts.length===2){
+    clearLP();tapStart=null;
+    pinchStartDist=pdist(ts);pinchLastDist=pinchStartDist;
+  }
+},{passive:false});
+pad.addEventListener('touchmove',e=>{
+  e.preventDefault(); const ts=[...e.touches];
+  if(ts.length===1){const p=ts[0];
+    const dx=p.clientX-lastX,dy=p.clientY-lastY;lastX=p.clientX;lastY=p.clientY;
+    accX+=dx*2.2;accY+=dy*2.2;
+    const ix=Math.round(accX),iy=Math.round(accY);
+    if(ix||iy){accX-=ix;accY-=iy;send('mousemove',ix+','+iy+',0,0,0');}
+  }else if(ts.length===2){
+    // Two-finger scrolling is deliberately disabled; pinch only sends zoom.
+    const d=pdist(ts),dd=d-pinchLastDist;pinchLastDist=d;
+    if(pinchStartDist && Math.abs(dd)>=6)send('zoom',String(Math.round(dd)));
+  }
+},{passive:false});
+function endTouch(e){
+  if(e.touches.length===0 && padMode==='drag')releaseDrag();
+  if(e.touches.length<2)pinchStartDist=0;
+}
+pad.addEventListener('touchend',endTouch);pad.addEventListener('touchcancel',endTouch);
+
+function padClick(relX){
+  if(padMode==='drag'){releaseDrag();return;}
+  const r=pad.getBoundingClientRect();
+  send('click', (relX>r.width*0.62)?'2':'1');
+}
+let tapStart=null,lpTimer=null;
+function releaseDrag(){
+  if(padMode!=='drag')return;
+  padMode='none';pad.style.background='';$('#drag').classList.remove('primary');send('mouseup','1');
+}
+pad.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){tapStart=null;clearLP();return;}
+  const p=e.touches[0];tapStart={x:p.clientX,y:p.clientY,t:Date.now()};
+  if(padMode==='none')lpTimer=setTimeout(()=>{
+    lpTimer=null;tapStart=null;padMode='drag';send('mousedown','1');
+    pad.style.background='var(--press)';$('#drag').classList.add('primary');toast('拖拽模式');
+  },550);
+},{passive:false});
+pad.addEventListener('touchend',e=>{
+  if(!tapStart||e.touches.length)return;
+  const p=e.changedTouches[0],dt=Date.now()-tapStart.t;
+  if(dt<280&&Math.abs(p.clientX-tapStart.x)<8&&Math.abs(p.clientY-tapStart.y)<8)
+    padClick(p.clientX-pad.getBoundingClientRect().left);
+  tapStart=null;
+});
+function clearLP(){if(lpTimer){clearTimeout(lpTimer);lpTimer=null;}}
+pad.addEventListener('touchmove',clearLP);pad.addEventListener('touchend',clearLP);
+pad.addEventListener('touchcancel',()=>{clearLP();tapStart=null;releaseDrag();});
+$('#drag').onclick=()=>{
+  if(padMode==='drag'){releaseDrag();return;}
+  padMode='drag';send('mousedown','1');$('#drag').classList.add('primary');toast('拖拽中，再点结束');
+};
+$('#mclick').onclick=()=>send('click','3');
+$('#scrollup').onclick=()=>send('scroll','0,120');
+$('#scrolldown').onclick=()=>send('scroll','0,-120');
+
+// keyboard
+$('#sendtext').onclick=()=>{const v=$('#kbout').value;if(v){send('text',v);$('#kbout').value='';toast('已发送');}};
+document.querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>send('keytap',b.dataset.vk));
+</script>
+
+<script>
+// media keys
+function mediaKey(k){ send('media',k); }
+document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>mediaKey(b.dataset.mk));
+
+// VK map for universal keys
+const VK={LWIN:0x5B,RWIN:0x5C,CONTROL:0x11,LSHIFT:0xA0,RSHIFT:0xA1,LALT:0xA4,RALT:0xA5,
+  ALT:0x12,ENTER:0x0D,RETURN:0x0D,TAB:0x09,ESCAPE:0x1B,BACKSPACE:0x08,DELETE:0x2E,
+  HOME:0x24,END:0x23,SPACE:0x20,INSERT:0x2D,UP:0x26,DOWN:0x28,LEFT:0x25,RIGHT:0x27,
+  PRINTSCREEN:0x2C};
+function toVK(tok){
+  tok=tok.trim(); if(!tok) return null;
+  const up=tok.toUpperCase();
+  if(VK[up]!==undefined) return VK[up];
+  if(/^F([1-9]|1[0-2])$/.test(up)) return 0x6F+parseInt(up.slice(1)); // F1=0x70
+  if(/^[A-Z]$/.test(up)) return up.charCodeAt(0);
+  if(/^[0-9]$/.test(up)) return 0x30+parseInt(up);
+  return null;
+}
+// single-key chips
+document.querySelectorAll('.chip[data-uk]').forEach(chip=>{
+  chip.onclick=()=>{ const vk=toVK(chip.dataset.uk); if(vk!=null) send('keytap',String(vk)); };
+});
+// combo chips
+document.querySelectorAll('[data-combo]').forEach(chip=>{
+  chip.onclick=()=>{
+    const vks=chip.dataset.combo.split(',').map(toVK).filter(v=>v!=null);
+    if(vks.length) send('combo',JSON.stringify({vks}));
+  };
+});
+
+// clipboard
+$('#clipGet').onclick=()=>send('get_clipboard');
+$('#clipSet').onclick=()=>{ const v=$('#clipin').value; if(!v){toast('请输入内容');return;} send('set_clipboard',v); toast('已发送到电脑剪贴板'); };
+
+// ---- macros (custom universal keys) ----
+let macroEditingId=null;
+function renderMacros(list){
+  const wrap=$('#macroList'); wrap.innerHTML='';
+  if(!list||!list.length){ wrap.innerHTML='<div class="muted" style="text-align:center;padding:24px 0;font-size:13px">暂无自定义万能键</div>'; return; }
+  list.forEach((m,idx)=>{
+    const d=document.createElement('div'); d.className='macro';
+    const t=document.createElement('div'); t.className='mtitle'; t.textContent=m.name||'(未命名)';
+    const s=document.createElement('div'); s.className='msub';
+    s.textContent=(m.keys_display||m.keys||'');
+    const b=document.createElement('div'); b.className='mbtns2';
+    const run=document.createElement('button'); run.className='mrun'; run.textContent='运行';
+    run.onclick=()=>{ send('macro',String(idx)); toast('已运行 '+m.name); };
+    const ed=document.createElement('button'); ed.textContent='编辑';
+    ed.onclick=()=>openMacroEditor(Object.assign({id:idx},m),idx);
+    const del=document.createElement('button'); del.className='mdel'; del.textContent='删除';
+    del.onclick=()=>{ if(confirm('删除 '+m.name+' ?')) send('del_macro',String(idx)); };
+    b.append(run,ed,del); d.append(t,s,b); wrap.appendChild(d);
+  });
+}
+function loadMacros(){ send('get_macros'); }
+function openMacroEditor(m,idx){
+  macroEditingId=(idx!=null)?idx:null;
+  $('#mmTitle').textContent=(idx!=null)?'编辑万能键':'添加万能键';
+  $('#mTitle').value=m?(m.name||''):'';
+  // turn stored vk array back into readable lines
+  let lines='';
+  if(m&&m.keys){
+    const arr=(typeof m.keys==='string')?(m.keys.match(/\d+/g)||[]):(m.keys||[]);
+    lines=arr.map(v=>{ for(const k in VK){ if(VK[k]===+v) return k; }
+      if(+v>=0x70&&+v<=0x7B) return 'F'+(+v-0x6F);
+      if(+v>=65&&+v<=90) return String.fromCharCode(+v);
+      if(+v>=48&&+v<=57) return String.fromCharCode(+v);
+      return String(+v); }).join('+');
+  }
+  $('#mSteps').value=lines;
+  $('#macroModal').style.display='flex';
+}
+$('#mAdd').onclick=()=>openMacroEditor(null,null);
+$('#mCancel').onclick=()=>{ $('#macroModal').style.display='none'; };
+$('#mSave').onclick=()=>{
+  const name=$('#mTitle').value.trim(); if(!name){toast('请输入名称');return;}
+  const raw=$('#mSteps').value.trim(); if(!raw){toast('请输入按键');return;}
+  // split lines; each line is a chord (+) or a sequence step. We store as flat vk array = hold then tap.
+  const vks=[];
+  raw.split(/[\n,]+/).forEach(line=>{
+    const step=line.split('+').map(toVK).filter(v=>v!=null);
+    vks.push(...step);
+  });
+  if(!vks.length){toast('按键无法识别');return;}
+  // server add_macro expects {"name":"..","keys":[..]}
+  send('add_macro',JSON.stringify({name:name,keys:vks}));
+  $('#macroModal').style.display='none'; toast('已保存');
+  setTimeout(loadMacros,200);
+};
+</script>
+
+<script>
+// ---- phone -> PC upload (no fixed file-size cap; bounded chunks and backpressure) ----
+$('#upZone').onclick=()=>$('#upInput').click();
+$('#upInput').onchange=function(){
+  const f=this.files[0];this.value='';if(!f)return;
+  if(!connected||uploading){toast(uploading?'正在发送文件':'未连接');return;}
+  uploadFile=f;uploading=true;
+  $('#upProg').style.display='block';$('#upBar').style.width='0%';
+  $('#upStat').textContent=f.name+' ('+fmtSize(f.size)+') 等待电脑选择保存位置…';
+  send('upload_begin',JSON.stringify({name:f.name,size:f.size}));
+};
+async function streamUpload(file){
+  const sock=ws;let off=0;
+  try{
+    while(off<file.size){
+      if(sock!==ws||sock.readyState!==WebSocket.OPEN||!uploading)throw Error('连接已断开');
+      while(sock.bufferedAmount>256*1024){
+        await new Promise(r=>setTimeout(r,25));
+        if(sock!==ws||sock.readyState!==WebSocket.OPEN||!uploading)throw Error('连接已断开');
+      }
+      const chunk=await file.slice(off,off+32768).arrayBuffer();
+      sock.send(chunk);off+=chunk.byteLength;
+      const pct=file.size?Math.round(off/file.size*100):100;
+      $('#upBar').style.width=pct+'%';
+      $('#upStat').textContent='正在发送 '+file.name+' · '+pct+'%';
+    }
+    if(sock.readyState!==WebSocket.OPEN)throw Error('连接已断开');
+    send('upload_end');
+    $('#upStat').textContent='已发送完毕，等待电脑写入确认…';
+  }catch(e){uploading=false;uploadFile=null;$('#upStat').textContent='发送失败：'+e.message;toast('发送失败');}
+}
+function fmtSize(n){
+  if(n<1024)return n+'B';if(n<1048576)return (n/1024).toFixed(1)+'KB';
+  if(n<1073741824)return (n/1048576).toFixed(2)+'MB';
+  return (n/1073741824).toFixed(2)+'GB';
+}
+
+// ---- PC -> phone receive with explicit save confirmation ----
+$('#rxBtn').onclick=()=>send('download_file');
+const rxFile={
+  name:'',size:0,received:0,started:false,writer:null,openPromise:null,
+  start(name,size){
+    this.name=name;this.size=size;this.received=0;this.started=true;
+    this.writer=downloadOffer&&downloadOffer.writer||null;
+    this.openPromise=downloadOffer&&downloadOffer.openPromise||null;
+    if(!this.writer){this.fail('没有可写入的保存位置');return;}
+    $('#rxProg').style.display='block';$('#rxBar').style.width='0%';
+    $('#rxStat').textContent='正在接收 '+name+' ...';$('#rxPct').textContent='0%';
+  },
+  push(buf){
+    if(!this.started)return;
+    if(this.received+buf.byteLength>this.size){this.fail('接收大小超出');return;}
+    this.received+=buf.byteLength;
+    this.openPromise=this.openPromise.then(async()=>{
+      await this.writer.write(buf);
+      send('download_ack');
+    });
+    this.openPromise.catch(()=>this.fail('写入失败'));
+    const pct=this.size?Math.round(this.received/this.size*100):100;
+    $('#rxBar').style.width=pct+'%';$('#rxPct').textContent=pct+'%';
+  },
+  async finish(){
+    if(!this.started)return;
+    this.started=false;
+    if(this.received!==this.size){this.fail('文件不完整');return;}
+    try{
+      await this.openPromise;await this.writer.close();
+      $('#rxStat').textContent='已保存：'+this.name;$('#rxPct').textContent='位置已由你选择';
+      toast('文件接收完成');
+    }catch(e){this.fail('保存失败：'+e.message);}
+    downloadOffer=null;
+  },
+  fail(reason){
+    this.started=false;
+    if(this.writer){
+      const w=this.writer;
+      (this.openPromise||Promise.resolve()).catch(()=>{}).then(()=>w.abort()).catch(()=>{});
+    }
+    this.writer=null;downloadOffer=null;
+    $('#rxStat').textContent=reason;$('#rxPct').textContent='失败';
+  }
+};
+function handleBinaryChunk(buf){rxFile.push(buf);}
+$('#smCancel').onclick=()=>{
+  $('#saveModal').style.display='none';downloadOffer=null;send('download_cancel');
+  $('#rxStat').textContent='已取消保存';
+};
+$('#smSave').onclick=async ev=>{
+  if(!downloadOffer){ev.preventDefault();return;}
+  const offer=downloadOffer;
+  if(window.showSaveFilePicker && !offer.pickerFailed){
+    // Prevent the anchor default *before* the first await. Otherwise a download
+    // starts while the native save-location picker is still open.
+    ev.preventDefault();
+    let handle;
+    try{handle=await window.showSaveFilePicker({suggestedName:offer.name});}
+    catch(e){
+      if(e.name==='AbortError'){
+        $('#saveModal').style.display='none';downloadOffer=null;send('download_cancel');return;
+      }
+      offer.pickerFailed=true;
+      $('#smSave').textContent='改用浏览器下载';
+      $('#rxStat').textContent='选择位置不可用，请再点“改用浏览器下载”';
+      return;
+    }
+    try{offer.writer=await handle.createWritable();offer.openPromise=Promise.resolve();}
+    catch(e){
+      offer.pickerFailed=true;
+      $('#smSave').textContent='改用浏览器下载';
+      $('#rxStat').textContent='无法写入所选位置，请再点浏览器下载';
+      return;
+    }
+    $('#saveModal').style.display='none';$('#rxProg').style.display='block';
+    $('#rxStat').textContent='正在接收 '+offer.name+' ...';
+    send('download_accept',offer.token);return;
+  }
+  // In insecure HTTP contexts this real user click invokes the phone browser's
+  // download manager. Do not synthesize a click or buffer the file in JS.
+  $('#saveModal').style.display='none';
+  $('#rxStat').textContent='已请求浏览器下载：'+offer.name;
+  $('#rxPct').textContent='请在手机浏览器下载记录中核对保存结果';
+  downloadOffer=null;
+};
+
+// Power: the server issues a fresh token; only an explicit second action can execute it.
+$('#btnLock').onclick=()=>{if(confirm('锁定电脑？'))send('lock');};
+$('#btnSleep').onclick=()=>{if(confirm('使电脑睡眠？'))send('sleep');};
+$('#btnRestart').onclick=()=>send('restart');
+$('#btnShutdown').onclick=()=>send('shutdown');
+$('#powerCancel').onclick=()=>{
+  pendingPower=null;$('#powerModal').style.display='none';send('power_cancel');
+};
+$('#powerDo').onclick=()=>{
+  if(!pendingPower)return;
+  const p=pendingPower;pendingPower=null;$('#powerModal').style.display='none';
+  send('power_confirm',p.command+':'+p.token);
+};
+
+// block page zoom gestures
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{ if(e.target===pad) e.preventDefault(); });
+
+// server sends macros list under m.macros; load on connect
+const _origConnect=connect;
+connect();
+setTimeout(loadMacros,500);
+</script>
+</body>
+</html>
