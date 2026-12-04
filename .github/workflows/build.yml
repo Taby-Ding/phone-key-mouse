@@ -72,14 +72,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          # "file#label" sets the asset's display label. GitHub forces non-ASCII
+          # asset *names* to default.exe, but the label carries the Chinese
+          # display name shown on the release page.
           gh release create "$env:TAG" `
             --title "随身键鼠 $env:TAG" `
-            --notes "下载下方 **随身键鼠.exe**（即 SuiShenJianShu.exe），双击运行即可。" `
-            SuiShenJianShu.exe
-          # GitHub forces non-ASCII asset names to default.exe, so set a
-          # Chinese display label on the (ASCII-named) asset instead.
-          $rid = gh release view "$env:TAG" --json id --jq '.id'
-          $aid = gh api "repos/${{ github.repository }}/releases/$rid/assets" --jq '.[0].id'
-          gh api -X PATCH "repos/${{ github.repository }}/releases/assets/$aid" `
-            -f label="随身键鼠.exe (Windows x64)" | Out-Null
-          Write-Host "release asset labelled 随身键鼠.exe"
+            --notes "下载下方 **随身键鼠.exe**（文件名 SuiShenJianShu.exe，显示名即随身键鼠.exe），双击运行即可。" `
+            "SuiShenJianShu.exe#随身键鼠.exe (Windows x64)"
+        continue-on-error: false
