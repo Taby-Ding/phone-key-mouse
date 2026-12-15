@@ -6,8 +6,10 @@
 [![Release](https://img.shields.io/github/v/release/Taby-Ding/phone-key-mouse)](https://github.com/Taby-Ding/phone-key-mouse/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-![托盘二维码窗口](screenshot-tray.png)
-![手机遥控页](screenshot-phone.png)
+<p align="center">
+  <img src="screenshot-tray.png" alt="托盘二维码窗口" width="340">
+  <img src="screenshot-phone.png" alt="手机遥控页" width="260">
+</p>
 
 ## 这是什么
 
