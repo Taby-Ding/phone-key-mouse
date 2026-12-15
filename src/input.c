@@ -114,14 +114,32 @@ int sim_media_key(const char *name){
     return 0;
 }
 
-// Combo: hold vks[0..n-2], tap last, release all in reverse.
-int sim_combo(const int *vks,int n){
+// Combo: hold vks[0..n-2], tap last, keep modifiers held for hold_ms, release.
+// The hold matters for Alt+Tab: releasing Alt immediately makes the window
+// switcher flash and close before it can commit a selection.
+#ifndef REMOTE_CONTROL_TEST
+#define REMOTE_CONTROL_TEST 0
+#endif
+#if !REMOTE_CONTROL_TEST
+int sim_combo_hold(const int *vks,int n,int hold_ms){
     if(!vks||n<=0||n>16) return -1;
+    if(hold_ms<0) hold_ms=0;
     if(n==1) return sim_key_tap((uint16_t)vks[0]);
     for(int i=0;i<n-1;i++) sim_key_down((uint16_t)vks[i]);
-    Sleep(30);
+    Sleep(20);
     sim_key_tap((uint16_t)vks[n-1]);
-    Sleep(30);
+    Sleep((DWORD)hold_ms);
     for(int i=n-2;i>=0;i--) sim_key_up((uint16_t)vks[i]);
     return 0;
+}
+#else
+// Regression tests must never inject real keyboard input into the host machine.
+int sim_combo_hold(const int *vks,int n,int hold_ms){
+    if(!vks||n<=0||n>16) return -1;
+    if(hold_ms<0) return -1;
+    return 0;
+}
+#endif
+int sim_combo(const int *vks,int n){
+    return sim_combo_hold(vks,n,30);
 }

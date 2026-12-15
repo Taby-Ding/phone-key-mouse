@@ -7,6 +7,7 @@
 #include "filexfer.h"
 #include "config.h"
 #include <windows.h>
+#include <shellapi.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -314,6 +315,29 @@ void json_escape(const char *src,char *dst,size_t cap){
 static void ws_send_json(SOCKET s,const char *json){
     ws_send_frame(s,1,(const uint8_t*)json,strlen(json));
 }
+
+// Windows blocks synthetic Ctrl+Alt+Del (the Secure Attention Sequence) for
+// every non-SYSTEM process, and Win+PrintScreen saves a file with no visible
+// feedback. So the phone's system buttons open the real target program.
+#if !REMOTE_CONTROL_TEST
+static int sys_open_snip(void){
+    // Win10 1809+ / Win11: opens the Snipping Tool snip overlay.
+    HINSTANCE r=ShellExecuteW(NULL,L"open",L"ms-screenclip:",NULL,NULL,SW_SHOWNORMAL);
+    if((INT_PTR)r>32) return 0;
+    STARTUPINFOW si; PROCESS_INFORMATION pi;
+    ZeroMemory(&si,sizeof(si)); si.cb=sizeof(si);
+    wchar_t cmd[]=L"SnippingTool.exe /clip";
+    if(CreateProcessW(NULL,cmd,NULL,NULL,FALSE,0,NULL,NULL,&si,&pi)){
+        CloseHandle(pi.hProcess); CloseHandle(pi.hThread); return 0;
+    }
+    return -1;
+}
+static int sys_open_taskmgr(void){
+    HINSTANCE r=ShellExecuteW(NULL,L"open",L"taskmgr.exe",NULL,NULL,SW_SHOWNORMAL);
+    return (INT_PTR)r>32?0:-1;
+}
+#endif
+
 static void handle_ws_action(SOCKET s,const char *action,const char *data, size_t data_len,
                              PowerPending *pending,UploadState *upload){
     // State is per WebSocket connection; a gesture can never confirm a power request.
@@ -487,8 +511,26 @@ static void handle_ws_action(SOCKET s,const char *action,const char *data, size_
                 while(*kp&&isdigit((unsigned char)*kp))kp++;
             }
         }
-        if(n>0&&sim_combo(vks,n)==0) ws_send_json(s,"{\"ok\":1}");
+        // Alt+Tab needs the modifier held after Tab is released, otherwise the
+        // window switcher appears and closes again in the same instant.
+        int hold=30;
+        if(n>=2&&vks[n-1]==VK_TAB){
+            for(int i=0;i<n-1;i++){
+                if(vks[i]==VK_MENU||vks[i]==VK_LMENU||vks[i]==VK_RMENU){ hold=450; break; }
+            }
+        }
+        if(n>0&&sim_combo_hold(vks,n,hold)==0) ws_send_json(s,"{\"ok\":1}");
         else ws_send_json(s,"{\"ok\":0,\"err\":\"combo fail\"}");
+    } else if(!strcmp(action,"system")){
+        // data: "screenshot" or "taskmgr"
+#if !REMOTE_CONTROL_TEST
+        int ok=-1;
+        if(!strcmp(data,"screenshot")) ok=sys_open_snip();
+        else if(!strcmp(data,"taskmgr")) ok=sys_open_taskmgr();
+        ws_send_json(s,ok==0?"{\"ok\":1}":"{\"ok\":0,\"err\":\"system fail\"}");
+#else
+        ws_send_json(s,"{\"ok\":1}");
+#endif
     } else if(!strcmp(action,"cancel_shutdown")){
         power_cancel();
         ws_send_json(s,"{\"ok\":1}");

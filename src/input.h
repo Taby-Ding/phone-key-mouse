@@ -17,4 +17,7 @@ int sim_mouse_scroll(int dx,int dy);
 int sim_media_key(const char *name);
 // Combo: hold vks[0..n-2], tap vks[n-1], release all.
 int sim_combo(const int *vks,int n);
+// Combo with an explicit hold time before the modifiers are released.
+// Needed by Alt+Tab: a short hold makes the switcher flash and close.
+int sim_combo_hold(const int *vks,int n,int hold_ms);
 #endif

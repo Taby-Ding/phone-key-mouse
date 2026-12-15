@@ -52,6 +52,23 @@ int main(void){
     assert(ws_read_frame(client,frame,sizeof(frame),&len)==1);
     assert(!power.command[0]);
 
+    // System buttons launch the program on the PC. Ctrl+Alt+Del cannot be
+    // synthesized (Secure Attention Sequence), so it must not be a combo.
+    send_action(server_sock,client,"system","screenshot",&power,&upload);
+    assert(ws_read_frame(client,frame,sizeof(frame),&len)==1);
+    frame[len]=0;assert(strstr((char*)frame,"\"ok\":1"));
+    send_action(server_sock,client,"system","taskmgr",&power,&upload);
+    assert(ws_read_frame(client,frame,sizeof(frame),&len)==1);
+    frame[len]=0;assert(strstr((char*)frame,"\"ok\":1"));
+    // Alt+Tab must reach the long-hold branch instead of failing.
+    send_action(server_sock,client,"combo","{\"vks\":[18,9]}",&power,&upload);
+    assert(ws_read_frame(client,frame,sizeof(frame),&len)==1);
+    frame[len]=0;assert(strstr((char*)frame,"\"ok\":1"));
+    // An empty combo is an error, not a silent success.
+    send_action(server_sock,client,"combo","{\"vks\":[]}",&power,&upload);
+    assert(ws_read_frame(client,frame,sizeof(frame),&len)==1);
+    frame[len]=0;assert(strstr((char*)frame,"combo fail"));
+
     // 64-bit transfer metadata: no 20 MB cap or signed 32-bit truncation.
     char name[256]={0};uint64_t size=0;
     assert(parse_upload_meta("{\"name\":\"large-file.bin\",\"size\":5368709120}",

@@ -182,12 +182,12 @@ input[type=text]{width:100%;background:var(--btn);border:1px solid var(--border)
 </div>
 <div class="secttl">截图与系统</div>
 <div class="chipgrid">
-<button class="chip" data-combo="LWIN,PRINTSCREEN">⊞ 截图</button>
-<button class="chip" data-combo="CONTROL,SHIFT,ESCAPE">任务管理器</button>
+<button class="chip" data-sys="screenshot">✂ 截图</button>
+<button class="chip" data-sys="taskmgr">📋 任务管理器</button>
 <button class="chip" data-combo="ALT,TAB">Alt+Tab</button>
 <button class="chip" data-combo="LWIN,D">显示桌面</button>
 <button class="chip" data-combo="ALT,F4">关闭窗口</button>
-<button class="chip" data-combo="CONTROL,ALT,DELETE">Ctrl+Alt+Del</button>
+<button class="chip" data-lock="1">🔒 锁屏</button>
 </div>
 <div class="secttl">自定义万能键</div>
 <button class="btn primary full" id="mAdd">+ 添加新万能键</button>
@@ -465,6 +465,19 @@ document.querySelectorAll('[data-combo]').forEach(chip=>{
     const vks=chip.dataset.combo.split(',').map(toVK).filter(v=>v!=null);
     if(vks.length) send('combo',JSON.stringify({vks}));
   };
+});
+// system chips: the PC launches Snipping Tool / Task Manager itself, because
+// Windows ignores synthesized Ctrl+Alt+Del and Win+PrintScreen gives no feedback
+document.querySelectorAll('[data-sys]').forEach(chip=>{
+  chip.onclick=()=>{
+    if(!connected){ toast('未连接'); return; }
+    send('system',chip.dataset.sys);
+    toast(chip.dataset.sys==='screenshot'?'已在电脑上打开截图工具':'已在电脑上打开任务管理器');
+  };
+});
+// lock chip: Ctrl+Alt+Del cannot be simulated, so this locks the workstation
+document.querySelectorAll('[data-lock]').forEach(chip=>{
+  chip.onclick=()=>{ if(confirm('锁定电脑？')) send('lock'); };
 });
 
 // clipboard
